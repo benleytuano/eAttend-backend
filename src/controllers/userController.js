@@ -12,10 +12,12 @@ const register = async (req, res) => {
     const validation = registerSchema.safeParse(req.body);
 
     if (!validation.success) {
-      const errors = validation.error?.errors || [];
-      return res.status(400).json({
-        error: "Validation failed",
-        details: errors.map((err) => ({
+      const errors = validation.error?.issues || [];
+      return res.status(422).json({
+        success: false,
+        message: "The given data was invalid",
+        error: "VALIDATION_ERROR",
+        errors: errors.map((err) => ({
           field: err.path?.join(".") || "unknown",
           message: err.message,
         })),
@@ -79,10 +81,12 @@ const login = async (req, res) => {
     const validation = loginSchema.safeParse(req.body);
 
     if (!validation.success) {
-      const errors = validation.error?.errors || [];
-      return res.status(400).json({
-        error: "Validation failed",
-        details: errors.map((err) => ({
+      const errors = validation.error?.issues || [];
+      return res.status(422).json({
+        success: false,
+        message: "The given data was invalid",
+        error: "VALIDATION_ERROR",
+        errors: errors.map((err) => ({
           field: err.path?.join(".") || "unknown",
           message: err.message,
         })),
