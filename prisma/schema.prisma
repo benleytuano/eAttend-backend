@@ -31,7 +31,40 @@ model Event {
   created_at       DateTime @default(now()) @db.Timestamp(0)
   updated_at       DateTime @default(now()) @updatedAt @db.Timestamp(0)
 
-  creator User @relation(fields: [created_by], references: [id])
+  creator           User              @relation(fields: [created_by], references: [id])
+  event_attendees   EventAttendee[]
+  attendance_records AttendanceRecord[]
 
   @@map("events")
+}
+
+model EventAttendee {
+  id                Int      @id @default(autoincrement())
+  event_id          Int
+  employee_id       String   @db.VarChar(50)
+  name              String   @db.VarChar(255)
+  section           String?  @db.VarChar(255)
+  position          String?  @db.VarChar(255)
+  employment_status String?  @db.VarChar(100)
+  created_at        DateTime @default(now()) @db.Timestamp(0)
+
+  event              Event              @relation(fields: [event_id], references: [id])
+  attendance_records AttendanceRecord[]
+
+  @@map("event_attendees")
+}
+
+model AttendanceRecord {
+  id              Int      @id @default(autoincrement())
+  event_id        Int
+  attendee_id     Int
+  attendance_date DateTime @db.Date
+  check_in_time   DateTime @db.DateTime(0)
+  status          String?  @default("present") @db.VarChar(20)
+  created_at      DateTime @default(now()) @db.Timestamp(0)
+
+  event    Event         @relation(fields: [event_id], references: [id])
+  attendee EventAttendee @relation(fields: [attendee_id], references: [id])
+
+  @@map("attendance_records")
 }
