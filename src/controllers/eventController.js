@@ -80,6 +80,10 @@ const createEvent = async (req, res) => {
 const getAllEvents = async (req, res) => {
   try {
     const events = await prisma.event.findMany({
+      where: {
+        created_by: req.user.userId,
+        status: { not: "deleted" }, // Exclude soft-deleted events
+      },
       include: {
         creator: {
           select: {
@@ -138,6 +142,24 @@ const getEventById = async (req, res) => {
       });
     }
 
+    // Check if event is soft-deleted
+    if (event.status === "deleted") {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+        error: "NOT_FOUND",
+      });
+    }
+
+    // Check if the user owns this event
+    if (event.created_by !== req.user.userId) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. You don't have permission to view this event.",
+        error: "FORBIDDEN",
+      });
+    }
+
     res.json({
       success: true,
       message: "Event retrieved successfully",
@@ -184,6 +206,24 @@ const updateEvent = async (req, res) => {
         success: false,
         message: "Event not found",
         error: "NOT_FOUND",
+      });
+    }
+
+    // Check if event is soft-deleted
+    if (existingEvent.status === "deleted") {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+        error: "NOT_FOUND",
+      });
+    }
+
+    // Check if the user owns this event
+    if (existingEvent.created_by !== req.user.userId) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. You don't have permission to update this event.",
+        error: "FORBIDDEN",
       });
     }
 
@@ -244,8 +284,28 @@ const deleteEvent = async (req, res) => {
       });
     }
 
-    await prisma.event.delete({
+    // Check if event is already soft-deleted
+    if (existingEvent.status === "deleted") {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+        error: "NOT_FOUND",
+      });
+    }
+
+    // Check if the user owns this event
+    if (existingEvent.created_by !== req.user.userId) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. You don't have permission to delete this event.",
+        error: "FORBIDDEN",
+      });
+    }
+
+    // Soft delete: Update status to 'deleted' instead of actually deleting
+    await prisma.event.update({
       where: { id: parseInt(id) },
+      data: { status: "deleted" },
     });
 
     res.json({
