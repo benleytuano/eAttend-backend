@@ -5,12 +5,19 @@ const {
   getEventById,
   updateEvent,
   deleteEvent,
+  generateQRToken,
+  verifyQRToken,
+  markAttendance,
 } = require("../controllers/eventController");
 const authenticateToken = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// All routes require authentication
+// Public routes - no auth required for scanning
+router.post("/verify-qr", verifyQRToken);
+router.post("/mark-attendance", markAttendance);
+
+// All routes below require authentication
 router.use(authenticateToken);
 
 // Create event
@@ -18,6 +25,9 @@ router.post("/", createEvent);
 
 // Get all events
 router.get("/", getAllEvents);
+
+// Generate QR token for event attendance
+router.post("/:id/generate-qr", generateQRToken);
 
 // Get event by ID
 router.get("/:id", getEventById);

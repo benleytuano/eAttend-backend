@@ -28,6 +28,7 @@ model Event {
   event_end_date   DateTime @db.Date
   created_by       Int
   status           String?  @db.VarChar(20)
+  qr_nonce         Int      @default(0)
   created_at       DateTime @default(now()) @db.Timestamp(0)
   updated_at       DateTime @default(now()) @updatedAt @db.Timestamp(0)
 
@@ -66,5 +67,6 @@ model AttendanceRecord {
   event    Event         @relation(fields: [event_id], references: [id])
   attendee EventAttendee @relation(fields: [attendee_id], references: [id])
 
+  @@unique([event_id, attendee_id, attendance_date])
   @@map("attendance_records")
 }
