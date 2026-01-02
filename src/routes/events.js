@@ -8,6 +8,7 @@ const {
   generateQRToken,
   verifyQRToken,
   markAttendance,
+  getEventAttendance,
 } = require("../controllers/eventController");
 const authenticateToken = require("../middleware/authMiddleware");
 
@@ -28,6 +29,9 @@ router.get("/", getAllEvents);
 
 // Generate QR token for event attendance
 router.post("/:id/generate-qr", generateQRToken);
+
+// Get attendance records for an event
+router.get("/:id/attendance", getEventAttendance);
 
 // Get event by ID
 router.get("/:id", getEventById);

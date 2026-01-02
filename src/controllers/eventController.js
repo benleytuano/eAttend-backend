@@ -727,6 +727,7 @@ const markAttendance = async (req, res) => {
         name: attendee.name,
         section: attendee.section,
         position: attendee.position,
+        employment_status: attendee.employment_status,
         check_in_time: attendance.check_in_time,
         attendance_date: attendance.attendance_date,
         status: attendance.status,
@@ -747,6 +748,124 @@ const markAttendance = async (req, res) => {
   }
 };
 
+// Get attendance records for an event
+const getEventAttendance = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Get event
+    const event = await prisma.event.findUnique({
+      where: { id: parseInt(id) },
+    });
+
+    if (!event) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+        error: "NOT_FOUND",
+      });
+    }
+
+    // Check if event is soft-deleted
+    if (event.status === "deleted") {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+        error: "NOT_FOUND",
+      });
+    }
+
+    // Check if the user owns this event
+    if (event.created_by !== req.user.userId) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Access denied. You don't have permission to view attendance for this event.",
+        error: "FORBIDDEN",
+      });
+    }
+
+    // Get all attendance records for this event
+    const attendanceRecords = await prisma.attendanceRecord.findMany({
+      where: {
+        event_id: parseInt(id),
+      },
+      include: {
+        attendee: {
+          select: {
+            id: true,
+            employee_id: true,
+            name: true,
+            section: true,
+            position: true,
+            employment_status: true,
+          },
+        },
+      },
+      orderBy: [
+        { attendance_date: "desc" },
+        { check_in_time: "desc" },
+      ],
+    });
+
+    // Format the response
+    const formattedRecords = attendanceRecords.map((record) => ({
+      id: record.id,
+      attendance_date: record.attendance_date,
+      check_in_time: record.check_in_time,
+      status: record.status,
+      attendee: {
+        id: record.attendee.id,
+        employee_id: record.attendee.employee_id,
+        name: record.attendee.name,
+        section: record.attendee.section,
+        position: record.attendee.position,
+        employment_status: record.attendee.employment_status,
+      },
+      created_at: record.created_at,
+    }));
+
+    // Calculate summary statistics
+    const totalAttendees = await prisma.eventAttendee.count({
+      where: { event_id: parseInt(id) },
+    });
+
+    const uniqueAttendeesCheckedIn = new Set(
+      attendanceRecords.map((record) => record.attendee_id)
+    ).size;
+
+    res.json({
+      success: true,
+      message: "Attendance records retrieved successfully",
+      data: {
+        event: {
+          id: event.id,
+          event_id: event.event_id,
+          event_name: event.event_name,
+          event_start_date: event.event_start_date,
+          event_end_date: event.event_end_date,
+        },
+        summary: {
+          total_attendees: totalAttendees,
+          unique_checked_in: uniqueAttendeesCheckedIn,
+          total_check_ins: attendanceRecords.length,
+          attendance_rate: totalAttendees > 0
+            ? ((uniqueAttendeesCheckedIn / totalAttendees) * 100).toFixed(2) + '%'
+            : '0%',
+        },
+        records: formattedRecords,
+      },
+    });
+  } catch (error) {
+    console.error("Get event attendance error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve attendance records",
+      error: "INTERNAL_SERVER_ERROR",
+    });
+  }
+};
+
 module.exports = {
   createEvent,
   getAllEvents,
@@ -756,4 +875,5 @@ module.exports = {
   generateQRToken,
   verifyQRToken,
   markAttendance,
+  getEventAttendance,
 };
